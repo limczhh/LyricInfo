@@ -4,20 +4,14 @@ internal data class SaltTrackIdentity(
     val id: String,
     val title: String,
     val artist: String,
-    val album: String,
-    val hasStableId: Boolean = true
+    val album: String
 )
 
 internal object SaltTrackIdentityPolicy {
     fun isSameTrack(first: SaltTrackIdentity?, second: SaltTrackIdentity?): Boolean {
         if (first == null || second == null) return false
 
-        // Two real media IDs are authoritative. Never fall back to title/artist
-        // when both IDs are present, otherwise same-titled songs can cross-bind.
-        if (first.hasStableId && second.hasStableId) {
-            return first.id == second.id
-        }
-        if (first.id == second.id && first.id.isNotBlank()) return true
+        if (first.id.isNotBlank() && first.id == second.id) return true
 
         if (first.title.isBlank() || second.title.isBlank() ||
             !sameText(first.title, second.title)

@@ -9,7 +9,6 @@ import java.lang.ref.WeakReference
 internal class SaltMediaSessionRegistry {
     private data class Entry(
         val session: WeakReference<MediaSession>,
-        val tag: String,
         var track: SaltTrackIdentity? = null,
         var metadata: MediaMetadata? = null,
         var playbackState: Int = PlaybackState.STATE_NONE,
@@ -21,10 +20,10 @@ internal class SaltMediaSessionRegistry {
     private val moduleWrite = ThreadLocal<Boolean>()
 
     @Synchronized
-    fun onConstructed(session: MediaSession, tag: String?) {
+    fun onConstructed(session: MediaSession) {
         prune()
         if (entry(session) == null) {
-            entries += Entry(WeakReference(session), tag.orEmpty())
+            entries += Entry(WeakReference(session))
         }
     }
 
@@ -97,8 +96,7 @@ internal class SaltMediaSessionRegistry {
 
     @Synchronized
     private fun ensure(session: MediaSession): Entry = entry(session) ?: Entry(
-        session = WeakReference(session),
-        tag = ""
+        session = WeakReference(session)
     ).also(entries::add)
 
     @Synchronized

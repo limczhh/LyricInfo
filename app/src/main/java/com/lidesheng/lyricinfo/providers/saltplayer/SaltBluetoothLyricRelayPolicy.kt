@@ -16,11 +16,10 @@ internal object SaltBluetoothLyricRelayPolicy {
         val title: String,
         val artist: String,
         val album: String,
-        val relay: Boolean,
-        val source: String
+        val relay: Boolean
     )
 
-    internal data class RelayIdentity(
+    private data class RelayIdentity(
         val title: String,
         val artist: String
     )
@@ -40,22 +39,18 @@ internal object SaltBluetoothLyricRelayPolicy {
         val resolvedTitle: String
         val resolvedArtist: String
         val relay: Boolean
-        val source: String
         if (stableDisplayTitle.isNotEmpty() && stableDisplayArtist.isNotEmpty()) {
             resolvedTitle = stableDisplayTitle
             resolvedArtist = stableDisplayArtist
             relay = relayIdentity != null && !sameText(title, stableDisplayTitle)
-            source = "display"
         } else if (relayIdentity != null && !sameText(title, relayIdentity.title)) {
             resolvedTitle = relayIdentity.title
             resolvedArtist = relayIdentity.artist
             relay = true
-            source = "relay-artist"
         } else {
             resolvedTitle = title?.trim().orEmpty()
             resolvedArtist = artist?.trim().orEmpty()
             relay = false
-            source = "standard"
         }
 
         if (mediaId.isNullOrBlank() &&
@@ -69,12 +64,11 @@ internal object SaltBluetoothLyricRelayPolicy {
             title = resolvedTitle,
             artist = resolvedArtist,
             album = album?.trim().orEmpty(),
-            relay = relay,
-            source = source
+            relay = relay
         )
     }
 
-    fun parseRelayIdentity(compositeArtist: String?): RelayIdentity? {
+    private fun parseRelayIdentity(compositeArtist: String?): RelayIdentity? {
         val value = compositeArtist?.trim().orEmpty()
         var separatorIndex = -1
         var matchedSeparator: String? = null
