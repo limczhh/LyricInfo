@@ -3,9 +3,9 @@ package com.lidesheng.lyricinfo.providers.kugou
 import android.annotation.SuppressLint
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import com.lidesheng.lyricinfo.core.BaseLyricProvider
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import com.lidesheng.lyricinfo.core.PreparedLyric
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -93,7 +93,7 @@ class KugouProvider : BaseLyricProvider() {
     private val refreshIdentity = ThreadLocal<String?>()
 
     override fun onAppLoaded(module: XposedModule, param: PackageLoadedParam) {
-        Log.i(TAG, "[Hook] ${param.packageName}")
+        ModuleLog.i(TAG, "[Hook] ${param.packageName}")
         resetTrackObservation()
 
         super.onAppLoaded(module, param)
@@ -154,7 +154,7 @@ class KugouProvider : BaseLyricProvider() {
         val trackObject = currentTrackObject()
         if (trackObject == null) {
             if (missingTrackLogged.compareAndSet(false, true)) {
-                Log.w(TAG, "[Kugou] No current playback object; skip LyricInfo")
+                ModuleLog.w(TAG, "[Kugou] No current playback object; skip LyricInfo")
             }
             return null
         }
@@ -162,7 +162,7 @@ class KugouProvider : BaseLyricProvider() {
         val hash = stringValue(invokeNoArg(trackObject, "getHashValue"))
         if (!looksLikeHash(hash)) {
             if (missingIdentityLogged.compareAndSet(false, true)) {
-                Log.w(TAG, "[Kugou] Current playback object has no exact hash; skip LyricInfo")
+                ModuleLog.w(TAG, "[Kugou] Current playback object has no exact hash; skip LyricInfo")
             }
             return null
         }
@@ -185,7 +185,7 @@ class KugouProvider : BaseLyricProvider() {
         val album = apiMetadata?.album?.takeIf { it.isNotBlank() }.orEmpty()
 
         if (songName.isBlank() || artist.isBlank()) {
-            Log.w(TAG, "[Kugou] Current playback object has incomplete display metadata; identity=$identity")
+            ModuleLog.w(TAG, "[Kugou] Current playback object has incomplete display metadata; identity=$identity")
         }
         val track = KugouTrack(
             identity = identity,
@@ -254,7 +254,7 @@ class KugouProvider : BaseLyricProvider() {
     override fun fetchLyric(mediaId: String, title: String?, artist: String?): LyricResult? {
         val track = trackCache[mediaId]
         if (track == null) {
-            Log.w(TAG, "[Kugou] No API request context for identity=$mediaId")
+            ModuleLog.w(TAG, "[Kugou] No API request context for identity=$mediaId")
             return null
         }
 
@@ -272,7 +272,6 @@ class KugouProvider : BaseLyricProvider() {
                 album = result.album
             )
         }
-        Log.i(TAG, "[Kugou] API lyric loaded: identity=$mediaId")
         return result.lyric
     }
 
@@ -307,9 +306,8 @@ class KugouProvider : BaseLyricProvider() {
             withRefreshIdentity(identity) {
                 setMetadataMethod.invoke(target.session, target.metadata)
             }
-            Log.i(TAG, "[Kugou] ✓ Refreshed framework MediaSession: $identity")
         } catch (e: Exception) {
-            Log.e(TAG, "[Kugou] ✗ Refresh framework MediaSession", e)
+            ModuleLog.e(TAG, "[Kugou] ✗ Refresh framework MediaSession", e)
         }
     }
 
@@ -330,9 +328,8 @@ class KugouProvider : BaseLyricProvider() {
             withRefreshIdentity(identity) {
                 setMetadataMethod.invoke(target.session, target.metadata)
             }
-            Log.i(TAG, "[Kugou] ✓ Refreshed compat MediaSession: $identity")
         } catch (e: Exception) {
-            Log.e(TAG, "[Kugou] ✗ Refresh compat MediaSession", e)
+            ModuleLog.e(TAG, "[Kugou] ✗ Refresh compat MediaSession", e)
         }
     }
 
@@ -359,11 +356,6 @@ class KugouProvider : BaseLyricProvider() {
             currentMediaId.isNotBlank() &&
             targetMediaId != currentMediaId
         ) {
-            Log.d(
-                TAG,
-                "[Kugou] Skip stale refresh: metadata mediaId changed " +
-                    "$targetMediaId -> $currentMediaId"
-            )
             return false
         }
         return true
@@ -406,14 +398,14 @@ class KugouProvider : BaseLyricProvider() {
                     val track = injectLyricInfo(bundle, " (compatBuilder)")
                     onMediaMetadataBuilt(bundle, track)
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Kugou] ✗ Inject Compat Builder", e)
+                    ModuleLog.e(TAG, "[Kugou] ✗ Inject Compat Builder", e)
                 }
                 chain.proceed()
             }
             kugouHookHandles.add(handle)
-            Log.i(TAG, "[Kugou] ✓ Hooked MediaMetadataCompat.Builder.build()")
+            ModuleLog.i(TAG, "[Kugou] ✓ Hooked MediaMetadataCompat.Builder.build()")
         } catch (e: Exception) {
-            Log.e(TAG, "[Kugou] ✗ Hook Compat Builder", e)
+            ModuleLog.e(TAG, "[Kugou] ✗ Hook Compat Builder", e)
         }
 
         try {
@@ -452,12 +444,12 @@ class KugouProvider : BaseLyricProvider() {
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Kugou] ✗ Inject Compat Session", e)
+                    ModuleLog.e(TAG, "[Kugou] ✗ Inject Compat Session", e)
                 }
                 chain.proceed()
             }
             kugouHookHandles.add(handle)
-            Log.i(TAG, "[Kugou] ✓ Hooked MediaSessionCompat.setMetadata()")
+            ModuleLog.i(TAG, "[Kugou] ✓ Hooked MediaSessionCompat.setMetadata()")
             hookCompatSessionRelease(
                 module,
                 sessionClass,
@@ -465,7 +457,7 @@ class KugouProvider : BaseLyricProvider() {
                 TAG
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Kugou] ✗ Hook Compat Session", e)
+            ModuleLog.e(TAG, "[Kugou] ✗ Hook Compat Session", e)
         }
     }
 
@@ -491,7 +483,7 @@ class KugouProvider : BaseLyricProvider() {
                     it.name == CURRENT_MEDIA_METHOD_NAME && it.parameterTypes.isEmpty()
                 }
                 ?: run {
-                    Log.w(TAG, "[Kugou] QueuePlayerManager.getCurrentMedia() not found")
+                    ModuleLog.w(TAG, "[Kugou] QueuePlayerManager.getCurrentMedia() not found")
                     return
                 }
 
@@ -503,9 +495,9 @@ class KugouProvider : BaseLyricProvider() {
                 result
             }
             kugouHookHandles.add(handle)
-            Log.i(TAG, "[Kugou] ✓ Hooked QueuePlayerManager.getCurrentMedia()")
+            ModuleLog.i(TAG, "[Kugou] ✓ Hooked QueuePlayerManager.getCurrentMedia()")
         }.onFailure { error ->
-            Log.e(TAG, "[Kugou] ✗ Hook current media", error)
+            ModuleLog.e(TAG, "[Kugou] ✗ Hook current media", error)
         }
     }
 

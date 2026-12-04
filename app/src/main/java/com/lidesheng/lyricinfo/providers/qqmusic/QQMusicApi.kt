@@ -1,8 +1,8 @@
 package com.lidesheng.lyricinfo.providers.qqmusic
 
-import android.util.Log
 import com.lidesheng.lyricinfo.core.LyricNormalizer
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
@@ -81,7 +81,7 @@ internal object QQMusicApi {
                 songMid = song.optString("mid").trim()
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[QQMusic] Metadata API error: ${e.message}")
+            ModuleLog.e(TAG, "[QQMusic] Metadata API error: ${e.message}")
             null
         }
     }
@@ -124,7 +124,7 @@ internal object QQMusicApi {
                 roma = romaLane
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[QQMusic] API error: ${e.message}")
+            ModuleLog.e(TAG, "[QQMusic] API error: ${e.message}")
             null
         }
     }
@@ -187,7 +187,7 @@ internal object QQMusicApi {
             val matcher = regex.matcher(xml)
             if (matcher.find()) matcher.group(1)?.trim() else null
         } catch (e: Exception) {
-            Log.e(TAG, "[QQMusic] XML parse error")
+            ModuleLog.e(TAG, "[QQMusic] XML parse error")
             null
         }
     }

@@ -3,7 +3,6 @@ package com.lidesheng.lyricinfo.core
 import android.annotation.SuppressLint
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
@@ -103,7 +102,8 @@ abstract class BaseLyricProvider : LyricProvider {
     }
 
     override fun onAppLoaded(module: XposedModule, param: PackageLoadedParam) {
-        Log.i(TAG, "[Hook] ${param.packageName}")
+        ModuleLog.attach(module)
+        ModuleLog.i(TAG, "[Hook] ${param.packageName}")
         active = true
         val cacheDir = File(param.applicationInfo.dataDir, "cache/lyric_info")
         fileCache = LyricFileCache(cacheDir)
@@ -143,9 +143,9 @@ abstract class BaseLyricProvider : LyricProvider {
                 chain.proceed()
             }
             hookHandles.add(handle)
-            Log.i(TAG, "[Hook] ✓ Builder.build()")
+            ModuleLog.i(TAG, "[Hook] ✓ Builder.build()")
         } catch (e: Exception) {
-            Log.e(TAG, "[Hook] ✗ Builder.build()", e)
+            ModuleLog.e(TAG, "[Hook] ✗ Builder.build()", e)
         }
 
         try {
@@ -177,7 +177,7 @@ abstract class BaseLyricProvider : LyricProvider {
                 chain.proceed()
             }
             hookHandles.add(handle)
-            Log.i(TAG, "[Hook] ✓ MediaSession.setMetadata()")
+            ModuleLog.i(TAG, "[Hook] ✓ MediaSession.setMetadata()")
 
             val releaseMethod = sessionClass.getDeclaredMethod("release")
             module.deoptimize(releaseMethod)
@@ -186,9 +186,9 @@ abstract class BaseLyricProvider : LyricProvider {
                 chain.proceed()
             }
             hookHandles.add(releaseHandle)
-            Log.i(TAG, "[Hook] ✓ MediaSession.release()")
+            ModuleLog.i(TAG, "[Hook] ✓ MediaSession.release()")
         } catch (e: Exception) {
-            Log.e(TAG, "[Hook] ✗ MediaSession.setMetadata()", e)
+            ModuleLog.e(TAG, "[Hook] ✗ MediaSession.setMetadata()", e)
         }
     }
 
@@ -270,16 +270,11 @@ abstract class BaseLyricProvider : LyricProvider {
                 identity = track.cacheKey
             )
         } ?: run {
-            Log.w(TAG, "[Inject] skipped source response without identity$logSuffix")
+            ModuleLog.w(TAG, "[Inject] skipped source response without identity$logSuffix")
             return false
         }
         if (bundle.getString(LYRIC_INFO_KEY) == json) return false
         bundle.putString(LYRIC_INFO_KEY, json)
-        Log.d(
-            TAG,
-            "[Inject] ${if (result == null) "pending" else "✓"} " +
-                "${track.songName.ifBlank { track.cacheKey }}$logSuffix"
-        )
         return true
     }
 
@@ -341,9 +336,9 @@ abstract class BaseLyricProvider : LyricProvider {
                 chain.proceed()
             }
             hookList.add(handle)
-            Log.i(providerTag, "[Hook] ✓ MediaSessionCompat.release()")
+            ModuleLog.i(providerTag, "[Hook] ✓ MediaSessionCompat.release()")
         } catch (e: Exception) {
-            Log.e(providerTag, "[Hook] ✗ MediaSessionCompat.release()", e)
+            ModuleLog.e(providerTag, "[Hook] ✗ MediaSessionCompat.release()", e)
         }
     }
 
@@ -364,7 +359,7 @@ abstract class BaseLyricProvider : LyricProvider {
         val songKey = track.cacheKey
         if (songKey != currentMediaId) {
             currentMediaId = songKey
-            Log.i(TAG, "[Song] ${track.songName} - ${track.artist}$logSuffix")
+            ModuleLog.i(TAG, "[Song] ${track.songName} - ${track.artist}$logSuffix")
         }
         if (!lyricCache.containsKey(songKey)) {
             loadCachedLyric(songKey)
@@ -463,7 +458,6 @@ abstract class BaseLyricProvider : LyricProvider {
                 if (cached != null) {
                     if (!active) return@execute
                     onLyricAvailable(track, cached.result)
-                    Log.d(TAG, "[Fetch] ✓ File cache: ${track.songName}")
                     return@execute
                 }
 
@@ -473,14 +467,13 @@ abstract class BaseLyricProvider : LyricProvider {
                     val prepared = result.prepare()
                     storeCachedLyric(track, prepared)
                     onLyricAvailable(track, prepared)
-                    Log.d(TAG, "[Fetch] ✓ API: ${track.songName}")
                 } else {
                     onLyricUnavailable(track)
-                    Log.w(TAG, "[Fetch] ✗ No lyric: ${track.songName}")
+                    ModuleLog.w(TAG, "[Fetch] ✗ No lyric: ${track.songName}")
                 }
             } catch (e: Exception) {
                 onLyricUnavailable(track)
-                Log.e(TAG, "[Fetch] ✗ ${track.songName}", e)
+                ModuleLog.e(TAG, "[Fetch] ✗ ${track.songName}", e)
             }
         }
     }
@@ -536,9 +529,8 @@ abstract class BaseLyricProvider : LyricProvider {
             } finally {
                 refreshIdentity.remove()
             }
-            Log.i(TAG, "[Refresh] ✓ MediaSession: ${track.songName}")
         } catch (e: Exception) {
-            Log.e(TAG, "[Refresh] ✗ MediaSession: ${track.songName}", e)
+            ModuleLog.e(TAG, "[Refresh] ✗ MediaSession: ${track.songName}", e)
         }
     }
 
@@ -574,9 +566,8 @@ abstract class BaseLyricProvider : LyricProvider {
             } finally {
                 refreshIdentity.remove()
             }
-            Log.i(TAG, "[Refresh] ✓ Compat MediaSession: ${track.songName}")
         } catch (e: Exception) {
-            Log.e(TAG, "[Refresh] ✗ Compat MediaSession: ${track.songName}", e)
+            ModuleLog.e(TAG, "[Refresh] ✗ Compat MediaSession: ${track.songName}", e)
         }
     }
 

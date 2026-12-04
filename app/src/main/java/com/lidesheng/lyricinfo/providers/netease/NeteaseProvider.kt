@@ -2,9 +2,9 @@ package com.lidesheng.lyricinfo.providers.netease
 
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import com.lidesheng.lyricinfo.core.BaseLyricProvider
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
@@ -62,7 +62,7 @@ class NeteaseProvider : BaseLyricProvider() {
         val songId = readMediaId(bundle)
         if (songId.isBlank()) {
             if (missingMediaIdLogged.compareAndSet(false, true)) {
-                Log.w(TAG, "[Netease] No stable Media ID; skip LyricInfo")
+                ModuleLog.w(TAG, "[Netease] No stable Media ID; skip LyricInfo")
             }
             return null
         }
@@ -119,14 +119,14 @@ class NeteaseProvider : BaseLyricProvider() {
     private fun requestSongMetadata(songId: String) {
         if (metadataCache.containsKey(songId) || !metadataRequestedIds.add(songId)) return
 
-        Log.i(TAG, "[Netease] Query song metadata: id=$songId")
+        ModuleLog.i(TAG, "[Netease] Query song metadata: id=$songId")
         metadataExecutor.execute {
             try {
                 if (!isProviderActive()) return@execute
                 val metadata = NeteaseApi.fetchSongMetadata(songId.toLong())
                 if (!isProviderActive()) return@execute
                 if (metadata == null) {
-                    Log.w(TAG, "[Netease] No song metadata: id=$songId")
+                    ModuleLog.w(TAG, "[Netease] No song metadata: id=$songId")
                     return@execute
                 }
 
@@ -137,11 +137,11 @@ class NeteaseProvider : BaseLyricProvider() {
                     album = metadata.album,
                     songId = metadata.songId
                 )
-                Log.i(TAG, "[Netease] [Song] ${track.songName} - ${track.artist}")
+                ModuleLog.i(TAG, "[Netease] [Song] ${track.songName} - ${track.artist}")
                 requestLyric(track, " (metadata)")
                 publishLyricState(track, lyricCache[track.cacheKey])
             } catch (e: Exception) {
-                Log.e(TAG, "[Netease] ✗ Query song metadata: id=$songId", e)
+                ModuleLog.e(TAG, "[Netease] ✗ Query song metadata: id=$songId", e)
             }
         }
     }
@@ -163,14 +163,14 @@ class NeteaseProvider : BaseLyricProvider() {
                     val track = injectLyricInfo(bundle, " (compatBuilder)")
                     invalidateCompatMetadataTarget(track)
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Netease] ✗ Inject Compat Builder", e)
+                    ModuleLog.e(TAG, "[Netease] ✗ Inject Compat Builder", e)
                 }
                 chain.proceed()
             }
             compatHookHandles.add(handle)
-            Log.i(TAG, "[Netease] ✓ Hooked MediaMetadataCompat.Builder.build()")
+            ModuleLog.i(TAG, "[Netease] ✓ Hooked MediaMetadataCompat.Builder.build()")
         } catch (e: Exception) {
-            Log.e(TAG, "[Netease] ✗ Hook Compat Builder", e)
+            ModuleLog.e(TAG, "[Netease] ✗ Hook Compat Builder", e)
         }
 
         try {
@@ -203,12 +203,12 @@ class NeteaseProvider : BaseLyricProvider() {
                         )
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Netease] ✗ Inject Compat Session", e)
+                    ModuleLog.e(TAG, "[Netease] ✗ Inject Compat Session", e)
                 }
                 chain.proceed()
             }
             compatHookHandles.add(handle)
-            Log.i(TAG, "[Netease] ✓ Hooked MediaSessionCompat.setMetadata()")
+            ModuleLog.i(TAG, "[Netease] ✓ Hooked MediaSessionCompat.setMetadata()")
             hookCompatSessionRelease(
                 module,
                 sessionClass,
@@ -216,14 +216,14 @@ class NeteaseProvider : BaseLyricProvider() {
                 TAG
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Netease] ✗ Hook Compat Session", e)
+            ModuleLog.e(TAG, "[Netease] ✗ Hook Compat Session", e)
         }
     }
 
     override fun fetchLyric(mediaId: String, title: String?, artist: String?): LyricResult? {
         val id = mediaId.toLongOrNull()
         if (id == null) {
-            Log.w(TAG, "[Netease] Invalid ID: $mediaId")
+            ModuleLog.w(TAG, "[Netease] Invalid ID: $mediaId")
             return null
         }
         return NeteaseApi.fetchLyric(id)

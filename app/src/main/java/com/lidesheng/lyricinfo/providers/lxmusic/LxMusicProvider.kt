@@ -3,10 +3,10 @@ package com.lidesheng.lyricinfo.providers.lxmusic
 import android.annotation.SuppressLint
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import android.util.LruCache
 import com.lidesheng.lyricinfo.core.LyricNormalizer
 import com.lidesheng.lyricinfo.core.LyricProvider
+import com.lidesheng.lyricinfo.core.ModuleLog
 import com.lidesheng.lyricinfo.core.PreparedLyric
 import com.lidesheng.lyricinfo.core.LyricInfoSerializer
 import io.github.libxposed.api.XposedInterface
@@ -95,13 +95,13 @@ open class LxMusicProvider(
                 try {
                     handleSetLyric(lyric, trans, roma)
                 } catch (e: Exception) {
-                    Log.e(TAG, "[LxMusic] setLyric hook error", e)
+                    ModuleLog.e(TAG, "[LxMusic] setLyric hook error", e)
                 }
                 result
             }
             hookHandles.add(handle)
         } catch (e: Exception) {
-            Log.e(TAG, "[LxMusic] Failed to hook LyricModule.setLyric()", e)
+            ModuleLog.e(TAG, "[LxMusic] Failed to hook LyricModule.setLyric()", e)
         }
     }
 
@@ -138,13 +138,13 @@ open class LxMusicProvider(
                 try {
                     inject(builderBundle(chain.thisObject))
                 } catch (e: Exception) {
-                    Log.e(TAG, "[LxMusic] Builder.build() inject failed", e)
+                    ModuleLog.e(TAG, "[LxMusic] Builder.build() inject failed", e)
                 }
                 chain.proceed()
             }
             hookHandles.add(handle)
         } catch (e: Exception) {
-            Log.e(TAG, "[LxMusic] Failed to hook Builder.build()", e)
+            ModuleLog.e(TAG, "[LxMusic] Failed to hook Builder.build()", e)
         }
 
         try {
@@ -165,7 +165,7 @@ open class LxMusicProvider(
                         inject(metadataBundle(metadata))
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[LxMusic] MediaSession.setMetadata() inject failed", e)
+                    ModuleLog.e(TAG, "[LxMusic] MediaSession.setMetadata() inject failed", e)
                 }
                 chain.proceed()
             }
@@ -181,7 +181,7 @@ open class LxMusicProvider(
             }
             hookHandles.add(releaseHandle)
         } catch (e: Exception) {
-            Log.e(TAG, "[LxMusic] Failed to hook MediaSession.setMetadata()", e)
+            ModuleLog.e(TAG, "[LxMusic] Failed to hook MediaSession.setMetadata()", e)
         }
     }
 
@@ -192,7 +192,7 @@ open class LxMusicProvider(
             if (!inject(metadataBundle(metadata))) return
             setMetadataMethod(session).invoke(session, metadata)
         } catch (e: Exception) {
-            Log.e(TAG, "[LxMusic] Failed to refresh MediaSession", e)
+            ModuleLog.e(TAG, "[LxMusic] Failed to refresh MediaSession", e)
         }
     }
 

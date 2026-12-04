@@ -1,6 +1,5 @@
 package com.lidesheng.lyricinfo.core
 
-import android.util.Log
 import org.json.JSONObject
 import java.io.File
 
@@ -49,7 +48,7 @@ internal class LyricFileCache(private val cacheDir: File) {
                 songMid = json.optString("songMid", "")
             )
         } catch (e: Exception) {
-            Log.w(TAG, "[FileCache] Read failed: $songKey", e)
+            ModuleLog.w(TAG, "[FileCache] Read failed: $songKey", e)
             null
         }
     }
@@ -83,7 +82,7 @@ internal class LyricFileCache(private val cacheDir: File) {
                 .toString()
             cacheFile(songKey).writeText(json)
         } catch (e: Exception) {
-            Log.w(TAG, "[FileCache] Write failed: $songKey", e)
+            ModuleLog.w(TAG, "[FileCache] Write failed: $songKey", e)
         }
     }
 

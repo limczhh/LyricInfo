@@ -3,12 +3,12 @@ package com.lidesheng.lyricinfo.providers.miuiplayer
 import android.annotation.SuppressLint
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import com.lidesheng.lyricinfo.core.LyricCacheEntry
 import com.lidesheng.lyricinfo.core.LyricFileCache
 import com.lidesheng.lyricinfo.core.LyricInfoSerializer
 import com.lidesheng.lyricinfo.core.LyricProvider
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import com.lidesheng.lyricinfo.core.PreparedLyric
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -61,7 +61,7 @@ class MiuiPlayerProvider : LyricProvider {
     private var lastMediaMetadata: MediaMetadata? = null
 
     override fun onAppLoaded(module: XposedModule, param: PackageLoadedParam) {
-        Log.i(TAG, "[Hook] ${param.packageName}")
+        ModuleLog.i(TAG, "[Hook] ${param.packageName}")
         fileCache = LyricFileCache(File(param.applicationInfo.dataDir, "cache/lyric_info"))
         val classLoader = param.defaultClassLoader
 
@@ -126,7 +126,6 @@ class MiuiPlayerProvider : LyricProvider {
                                 lastCapturedLyric.set(
                                     CapturedLyric(track, lyricResult.prepare())
                                 )
-                                Log.d(TAG, "[MiPlayer] ✓ Parsed full ELRC lyrics for: ${track.songName}")
                                 
                                 // 主动刷新 MediaSession。字段来自 Lyric/SongInfo，而不是 metadata。
                                 val session = lastMediaSession
@@ -141,24 +140,23 @@ class MiuiPlayerProvider : LyricProvider {
                                         
                                         val setMetaMethod = session.javaClass.getDeclaredMethod("setMetadata", MediaMetadata::class.java)
                                         setMetaMethod.invoke(session, meta)
-                                        Log.d(TAG, "[MiPlayer] ✓ Proactively updated MediaSession")
                                     } catch (e: Exception) {
-                                        Log.e(TAG, "[MiPlayer] ✗ Failed to proactively update MediaSession", e)
+                                        ModuleLog.e(TAG, "[MiPlayer] ✗ Failed to proactively update MediaSession", e)
                                     }
                                 }
                             }
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[MiPlayer] ✗ Failed to parse lyric object", e)
+                    ModuleLog.e(TAG, "[MiPlayer] ✗ Failed to parse lyric object", e)
                 }
 
                 return@intercept result
             }
             hookHandles.add(getLyricHandle)
-            Log.i(TAG, "[Hook] ✓ Xiaomi Music Engine")
+            ModuleLog.i(TAG, "[Hook] ✓ Xiaomi Music Engine")
         } catch (e: Exception) {
-            Log.e(TAG, "[Hook] ✗ Xiaomi Music Engine failed", e)
+            ModuleLog.e(TAG, "[Hook] ✗ Xiaomi Music Engine failed", e)
         }
     }
 
@@ -196,14 +194,14 @@ class MiuiPlayerProvider : LyricProvider {
                     // The second argument is the current notification/status-bar lyric text,
                     // not the complete lyric. Only Lyric.mSentences may populate lyricInfo.
                 } catch (e: Exception) {
-                    Log.e(TAG, "[MiPlayer] ✗ SongInfo metadata parsing failed", e)
+                    ModuleLog.e(TAG, "[MiPlayer] ✗ SongInfo metadata parsing failed", e)
                 }
                 chain.proceed()
             }
             hookHandles.add(handle)
-            Log.i(TAG, "[Hook] ✓ Xiaomi SongInfo metadata")
+            ModuleLog.i(TAG, "[Hook] ✓ Xiaomi SongInfo metadata")
         } catch (e: Exception) {
-            Log.e(TAG, "[Hook] ✗ Xiaomi SongInfo metadata failed", e)
+            ModuleLog.e(TAG, "[Hook] ✗ Xiaomi SongInfo metadata failed", e)
         }
     }
 
@@ -440,9 +438,9 @@ class MiuiPlayerProvider : LyricProvider {
             }
             hookHandles.add(releaseHandle)
 
-            Log.i(TAG, "[Hook] ✓ MediaMetadata")
+            ModuleLog.i(TAG, "[Hook] ✓ MediaMetadata")
         } catch (e: Exception) {
-            Log.e(TAG, "[Hook] ✗ MediaMetadata", e)
+            ModuleLog.e(TAG, "[Hook] ✗ MediaMetadata", e)
         }
     }
 
@@ -473,7 +471,7 @@ class MiuiPlayerProvider : LyricProvider {
             val track = payload.metadata
             if (track.key != currentMediaId) {
                 currentMediaId = track.key
-                Log.i(TAG, "[Song] ${track.songName} - ${track.artist}")
+                ModuleLog.i(TAG, "[Song] ${track.songName} - ${track.artist}")
             }
             val json = LyricInfoSerializer.encode(
                 songName = track.songName,

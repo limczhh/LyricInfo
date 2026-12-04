@@ -2,10 +2,10 @@ package com.lidesheng.lyricinfo.providers.qishui
 
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import com.lidesheng.lyricinfo.core.BaseLyricProvider
 import com.lidesheng.lyricinfo.core.KrcParser
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
@@ -86,14 +86,14 @@ class QishuiProvider : BaseLyricProvider() {
         val songId = readMediaId(bundle)
         if (songId.isBlank()) {
             if (missingMediaIdLogged.compareAndSet(false, true)) {
-                Log.w(TAG, "[Qishui] No stable Media ID; skip LyricInfo")
+                ModuleLog.w(TAG, "[Qishui] No stable Media ID; skip LyricInfo")
             }
             return null
         }
         val cached = metadataCache[songId]
             ?: readCachedMetadata(songId)?.also { metadataCache[songId] = it }
         if (cached == null && unresolvedMediaIds.add(songId)) {
-            Log.w(TAG, "[Qishui] No app track for mediaId=$songId; skip LyricInfo")
+            ModuleLog.w(TAG, "[Qishui] No app track for mediaId=$songId; skip LyricInfo")
         }
         return cached
     }
@@ -124,7 +124,6 @@ class QishuiProvider : BaseLyricProvider() {
         // Read from Qishui's local KRC cache.
         val cacheFile = findCacheFile(mediaId)
         if (cacheFile == null || !cacheFile.exists()) {
-            Log.d(TAG, "[Qishui] No cache file for mediaId=$mediaId")
             return null
         }
 
@@ -147,14 +146,9 @@ class QishuiProvider : BaseLyricProvider() {
             val result = original.copy(
                 translation = translation?.preferredLane() ?: original.translation
             )
-            Log.d(
-                TAG,
-                "[Qishui] Parsed $type: ${result.lyric.length} chars, " +
-                    "raw=${result.rawLyric != null}, translation=${translation != null} (${translationResult?.first})"
-            )
             result
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] Failed to parse cache: mediaId=$mediaId", e)
+            ModuleLog.e(TAG, "[Qishui] Failed to parse cache: mediaId=$mediaId", e)
             null
         }
     }
@@ -192,7 +186,7 @@ class QishuiProvider : BaseLyricProvider() {
 
             TrackMetadata(songName, artist, album, mediaId)
         }.getOrElse { error ->
-            Log.e(TAG, "[Qishui] Failed to read cached metadata: mediaId=$mediaId", error)
+            ModuleLog.e(TAG, "[Qishui] Failed to read cached metadata: mediaId=$mediaId", error)
             null
         }
     }
@@ -260,20 +254,20 @@ class QishuiProvider : BaseLyricProvider() {
                         val playable = context?.let { findPlayable(it, playableClass) }
                         if (playable != null) capturePlayable(playable)
                     } catch (e: Exception) {
-                        Log.e(TAG, "[Qishui] ✗ Capture playable metadata", e)
+                        ModuleLog.e(TAG, "[Qishui] ✗ Capture playable metadata", e)
                     }
                     chain.proceed()
                 }
                 qishuiHookHandles.add(handle)
                 hookedCount++
-                Log.i(TAG, "[Qishui] ✓ Hooked playable metadata: ${remoteClass.name}")
+                ModuleLog.i(TAG, "[Qishui] ✓ Hooked playable metadata: ${remoteClass.name}")
             }
 
             if (hookedCount == 0) {
                 throw NoSuchMethodException("Qishui RemoteControl metadata update")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] ✗ Hook playable metadata source", e)
+            ModuleLog.e(TAG, "[Qishui] ✗ Hook playable metadata source", e)
         }
     }
 
@@ -307,14 +301,14 @@ class QishuiProvider : BaseLyricProvider() {
                     val responseLyric = invokeNoArg(chain.getArg(1), "getLyric")
                     captureTrack(track, responseLyric, "trackResponse")
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Qishui] ✗ Capture Track response", e)
+                    ModuleLog.e(TAG, "[Qishui] ✗ Capture Track response", e)
                 }
                 result
             }
             qishuiHookHandles.add(handle)
-            Log.i(TAG, "[Qishui] ✓ Hooked TrackLyricsBuilder")
+            ModuleLog.i(TAG, "[Qishui] ✓ Hooked TrackLyricsBuilder")
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] ✗ Hook TrackLyricsBuilder", e)
+            ModuleLog.e(TAG, "[Qishui] ✗ Hook TrackLyricsBuilder", e)
         }
     }
 
@@ -395,7 +389,7 @@ class QishuiProvider : BaseLyricProvider() {
 
         if (changed || lyricChanged) {
             unresolvedMediaIds.remove(track.songId)
-            Log.i(
+            ModuleLog.i(
                 TAG,
                 "[Qishui] [Song] ${track.songName} - ${track.artist} " +
                     "(source=$source, lyric=${if (lyric != null) "app" else "cache"})"
@@ -534,14 +528,14 @@ class QishuiProvider : BaseLyricProvider() {
                     val track = injectLyricInfo(bundle, " (compatBuilder)")
                     invalidateCompatMetadataTarget(track)
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Qishui] ✗ Inject Compat Builder", e)
+                    ModuleLog.e(TAG, "[Qishui] ✗ Inject Compat Builder", e)
                 }
                 chain.proceed()
             }
             qishuiHookHandles.add(handle)
-            Log.i(TAG, "[Qishui] ✓ Hooked MediaMetadataCompat.Builder.build()")
+            ModuleLog.i(TAG, "[Qishui] ✓ Hooked MediaMetadataCompat.Builder.build()")
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] ✗ Hook Compat Builder", e)
+            ModuleLog.e(TAG, "[Qishui] ✗ Hook Compat Builder", e)
         }
 
         try {
@@ -574,12 +568,12 @@ class QishuiProvider : BaseLyricProvider() {
                         )
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Qishui] ✗ Inject Compat Session", e)
+                    ModuleLog.e(TAG, "[Qishui] ✗ Inject Compat Session", e)
                 }
                 chain.proceed()
             }
             qishuiHookHandles.add(handle)
-            Log.i(TAG, "[Qishui] ✓ Hooked MediaSessionCompat.setMetadata()")
+            ModuleLog.i(TAG, "[Qishui] ✓ Hooked MediaSessionCompat.setMetadata()")
             hookCompatSessionRelease(
                 module,
                 sessionClass,
@@ -587,7 +581,7 @@ class QishuiProvider : BaseLyricProvider() {
                 TAG
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] ✗ Hook Compat Session", e)
+            ModuleLog.e(TAG, "[Qishui] ✗ Hook Compat Session", e)
         }
     }
 
@@ -665,7 +659,7 @@ class QishuiProvider : BaseLyricProvider() {
             }
             target
         } catch (e: Exception) {
-            Log.e(TAG, "[Qishui] findCacheFile failed: mediaId=$mediaId", e)
+            ModuleLog.e(TAG, "[Qishui] findCacheFile failed: mediaId=$mediaId", e)
             null
         }
     }

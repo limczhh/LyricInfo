@@ -1,12 +1,12 @@
 package com.lidesheng.lyricinfo
 
-import android.util.Log
+import com.lidesheng.lyricinfo.core.LyricProvider
+import com.lidesheng.lyricinfo.core.ModuleLog
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
-import com.lidesheng.lyricinfo.core.LyricProvider
 import com.lidesheng.lyricinfo.providers.lxmusic.IKunMusicProvider
 import com.lidesheng.lyricinfo.providers.lxmusic.LxMusicProvider
 import com.lidesheng.lyricinfo.providers.netease.NeteaseProvider
@@ -38,7 +38,8 @@ class HookEntry : XposedModule() {
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         currentProcessName = param.processName
-        Log.i(TAG, "[Module] Loaded in ${param.processName}")
+        ModuleLog.attach(this)
+        ModuleLog.i(TAG, "[Module] Loaded in ${param.processName}")
     }
 
     override fun onPackageLoaded(param: PackageLoadedParam) {
@@ -49,7 +50,8 @@ class HookEntry : XposedModule() {
 
         if (provider.processNames.none { currentProcessName.startsWith(it) }) return
 
-        Log.i(TAG, "[Module] ${provider::class.simpleName} -> $currentProcessName")
+        ModuleLog.attach(this)
+        ModuleLog.i(TAG, "[Module] ${provider::class.simpleName} -> $currentProcessName")
         currentPackageParam = param
         provider.onAppLoaded(this, param)
     }
@@ -76,7 +78,8 @@ class HookEntry : XposedModule() {
             if (provider != null) {
                 if (provider.processNames.none { currentProcessName.startsWith(it) }) return
 
-                Log.i(TAG, "[Module] Hot reloaded: ${provider::class.simpleName}")
+                ModuleLog.attach(this)
+                ModuleLog.i(TAG, "[Module] Hot reloaded: ${provider::class.simpleName}")
                 provider.replaceHooks(this, packageParam, oldHooks)
                 return
             }

@@ -1,9 +1,9 @@
 package com.lidesheng.lyricinfo.providers.kugou
 
 import android.util.Base64
-import android.util.Log
 import com.lidesheng.lyricinfo.core.KrcParser
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -84,22 +84,16 @@ internal object KugouApi {
     fun fetch(track: TrackRequest): Result? {
         return try {
             val canonical = resolveCanonicalTrack(track) ?: run {
-                Log.w(TAG, "[Kugou] Cannot resolve canonical track: ${track.identity}")
+                ModuleLog.w(TAG, "[Kugou] Cannot resolve canonical track: ${track.identity}")
                 return null
             }
-            Log.i(
-                TAG,
-                "[Kugou] Canonical track: ${track.identity} -> " +
-                    "${canonical.hash}, ${canonical.songName}, ${canonical.durationMs}ms"
-            )
 
             val searchResponse = search(canonical) ?: return null
             val candidates = collectCandidates(searchResponse)
             val candidate = candidates.firstOrNull() ?: run {
-                Log.w(TAG, "[Kugou] No lyric candidate: ${canonical.hash}")
+                ModuleLog.w(TAG, "[Kugou] No lyric candidate: ${canonical.hash}")
                 return null
             }
-            Log.i(TAG, "[Kugou] Lyric candidates: ${candidates.size}")
 
             val candidateType = normalizeType(
                 firstString(candidate, "fmt", "contenttype", "contentType", "type")
@@ -110,7 +104,7 @@ internal object KugouApi {
             val downloaded = if (candidateContent == null) downloadContent(candidate) else null
             val content = candidateContent ?: downloaded?.content
             if (content.isNullOrBlank()) {
-                Log.w(TAG, "[Kugou] Lyric payload is empty: ${canonical.hash}")
+                ModuleLog.w(TAG, "[Kugou] Lyric payload is empty: ${canonical.hash}")
                 return null
             }
 
@@ -136,7 +130,7 @@ internal object KugouApi {
                 lyric = result
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Kugou] API error", e)
+            ModuleLog.e(TAG, "[Kugou] API error", e)
             null
         }
     }
@@ -149,7 +143,7 @@ internal object KugouApi {
      */
     private fun resolveCanonicalTrack(track: TrackRequest): CanonicalTrack? {
         if (track.hash.isBlank()) {
-            Log.w(
+            ModuleLog.w(
                 TAG,
                 "[Kugou] Missing exact hash; skip title/artist search: ${track.identity}"
             )
@@ -235,7 +229,7 @@ internal object KugouApi {
             val response = runCatching { JSONObject(raw) }.getOrNull() ?: continue
             if (collectCandidates(response).isNotEmpty()) return response
         }
-        Log.w(TAG, "[Kugou] Invalid or empty lyric search response: ${track.hash}")
+        ModuleLog.w(TAG, "[Kugou] Invalid or empty lyric search response: ${track.hash}")
         return null
     }
 
@@ -336,7 +330,7 @@ internal object KugouApi {
             }.getOrNull()
             if (text != null && isLyricText(text)) return text
         }
-        Log.w(TAG, "[Kugou] Unable to decode KRC payload")
+        ModuleLog.w(TAG, "[Kugou] Unable to decode KRC payload")
         return null
     }
 
@@ -412,12 +406,12 @@ internal object KugouApi {
             }
             val code = connection.responseCode
             if (code !in 200..299) {
-                Log.w(TAG, "[Kugou] GET $endpoint -> HTTP $code")
+                ModuleLog.w(TAG, "[Kugou] GET $endpoint -> HTTP $code")
                 return null
             }
             connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
         } catch (e: Exception) {
-            Log.w(TAG, "[Kugou] GET $endpoint failed: ${e.message}")
+            ModuleLog.w(TAG, "[Kugou] GET $endpoint failed: ${e.message}")
             null
         } finally {
             connection.disconnect()
@@ -445,12 +439,12 @@ internal object KugouApi {
             OutputStreamWriter(connection.outputStream, StandardCharsets.UTF_8).use { it.write(body) }
             val code = connection.responseCode
             if (code !in 200..299) {
-                Log.w(TAG, "[Kugou] POST $endpoint -> HTTP $code")
+                ModuleLog.w(TAG, "[Kugou] POST $endpoint -> HTTP $code")
                 return null
             }
             connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
         } catch (e: Exception) {
-            Log.w(TAG, "[Kugou] POST $endpoint failed: ${e.message}")
+            ModuleLog.w(TAG, "[Kugou] POST $endpoint failed: ${e.message}")
             null
         } finally {
             connection.disconnect()

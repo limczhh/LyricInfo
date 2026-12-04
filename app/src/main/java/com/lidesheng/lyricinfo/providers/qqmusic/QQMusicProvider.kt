@@ -2,9 +2,9 @@ package com.lidesheng.lyricinfo.providers.qqmusic
 
 import android.media.MediaMetadata
 import android.os.Bundle
-import android.util.Log
 import com.lidesheng.lyricinfo.core.BaseLyricProvider
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
@@ -60,7 +60,7 @@ class QQMusicProvider : BaseLyricProvider() {
         val songId = readMediaId(bundle)
         if (songId.isBlank()) {
             if (missingMediaIdLogged.compareAndSet(false, true)) {
-                Log.w(TAG, "[QQMusic] No stable Media ID; skip LyricInfo")
+                ModuleLog.w(TAG, "[QQMusic] No stable Media ID; skip LyricInfo")
             }
             return null
         }
@@ -111,14 +111,14 @@ class QQMusicProvider : BaseLyricProvider() {
     private fun requestSongMetadata(songId: String) {
         if (metadataCache.containsKey(songId) || !metadataRequestedIds.add(songId)) return
 
-        Log.i(TAG, "[QQMusic] Query song metadata: id=$songId")
+        ModuleLog.i(TAG, "[QQMusic] Query song metadata: id=$songId")
         metadataExecutor.execute {
             try {
                 if (!isProviderActive()) return@execute
                 val metadata = QQMusicApi.fetchSongMetadata(songId)
                 if (!isProviderActive()) return@execute
                 if (metadata == null) {
-                    Log.w(TAG, "[QQMusic] No song metadata: id=$songId")
+                    ModuleLog.w(TAG, "[QQMusic] No song metadata: id=$songId")
                     return@execute
                 }
 
@@ -130,11 +130,11 @@ class QQMusicProvider : BaseLyricProvider() {
                     songMid = metadata.songMid
                 )
                 metadataCache[songId] = track
-                Log.i(TAG, "[QQMusic] [Song] ${track.songName} - ${track.artist}")
+                ModuleLog.i(TAG, "[QQMusic] [Song] ${track.songName} - ${track.artist}")
                 requestLyric(track, " (metadata)")
                 publishLyricState(track, lyricCache[track.cacheKey])
             } catch (e: Exception) {
-                Log.e(TAG, "[QQMusic] ✗ Query song metadata: id=$songId", e)
+                ModuleLog.e(TAG, "[QQMusic] ✗ Query song metadata: id=$songId", e)
             }
         }
     }
@@ -156,14 +156,14 @@ class QQMusicProvider : BaseLyricProvider() {
                     val track = injectLyricInfo(bundle, " (compatBuilder)")
                     invalidateCompatMetadataTarget(track)
                 } catch (e: Exception) {
-                    Log.e(TAG, "[QQMusic] ✗ Inject Compat Builder", e)
+                    ModuleLog.e(TAG, "[QQMusic] ✗ Inject Compat Builder", e)
                 }
                 chain.proceed()
             }
             qqHookHandles.add(handle)
-            Log.i(TAG, "[QQMusic] ✓ Hooked MediaMetadataCompat.Builder.build()")
+            ModuleLog.i(TAG, "[QQMusic] ✓ Hooked MediaMetadataCompat.Builder.build()")
         } catch (e: Exception) {
-            Log.e(TAG, "[QQMusic] ✗ Hook Compat Builder", e)
+            ModuleLog.e(TAG, "[QQMusic] ✗ Hook Compat Builder", e)
         }
 
         try {
@@ -196,12 +196,12 @@ class QQMusicProvider : BaseLyricProvider() {
                         )
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "[QQMusic] ✗ Inject Compat Session", e)
+                    ModuleLog.e(TAG, "[QQMusic] ✗ Inject Compat Session", e)
                 }
                 chain.proceed()
             }
             qqHookHandles.add(handle)
-            Log.i(TAG, "[QQMusic] ✓ Hooked MediaSessionCompat.setMetadata()")
+            ModuleLog.i(TAG, "[QQMusic] ✓ Hooked MediaSessionCompat.setMetadata()")
             hookCompatSessionRelease(
                 module,
                 sessionClass,
@@ -209,13 +209,13 @@ class QQMusicProvider : BaseLyricProvider() {
                 TAG
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[QQMusic] ✗ Hook Compat Session", e)
+            ModuleLog.e(TAG, "[QQMusic] ✗ Hook Compat Session", e)
         }
     }
 
     override fun fetchLyric(mediaId: String, title: String?, artist: String?): LyricResult? {
         if (mediaId.isBlank()) {
-            Log.w(TAG, "[QQMusic] Empty media ID")
+            ModuleLog.w(TAG, "[QQMusic] Empty media ID")
             return null
         }
         return QQMusicApi.fetchLyric(mediaId)

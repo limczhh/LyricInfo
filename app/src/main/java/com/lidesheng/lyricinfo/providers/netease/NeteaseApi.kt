@@ -1,8 +1,8 @@
 package com.lidesheng.lyricinfo.providers.netease
 
-import android.util.Log
 import com.lidesheng.lyricinfo.core.LyricNormalizer
 import com.lidesheng.lyricinfo.core.LyricResult
+import com.lidesheng.lyricinfo.core.ModuleLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
@@ -71,7 +71,7 @@ internal object NeteaseApi {
                 album = album
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Netease] Metadata API error: ${e.message}")
+            ModuleLog.e(TAG, "[Netease] Metadata API error: ${e.message}")
             null
         }
     }
@@ -119,7 +119,7 @@ internal object NeteaseApi {
                 referenceLyric = lrc?.let(LyricNormalizer::normalize)?.lyric
             )
         } catch (e: Exception) {
-            Log.e(TAG, "[Netease] API error: ${e.message}")
+            ModuleLog.e(TAG, "[Netease] API error: ${e.message}")
             null
         }
     }
