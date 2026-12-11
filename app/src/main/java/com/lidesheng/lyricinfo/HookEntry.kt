@@ -7,6 +7,7 @@ import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+import com.lidesheng.lyricinfo.providers.freemusic.FreeMusicProvider
 import com.lidesheng.lyricinfo.providers.lxmusic.IKunMusicProvider
 import com.lidesheng.lyricinfo.providers.lxmusic.LxMusicProvider
 import com.lidesheng.lyricinfo.providers.netease.NeteaseProvider
@@ -24,6 +25,7 @@ class HookEntry : XposedModule() {
         private val providers: List<LyricProvider> = listOf(
             NeteaseProvider(),
             QQMusicProvider(),
+            FreeMusicProvider(),
             QishuiProvider(),
             SaltPlayerProvider(),
             MiuiPlayerProvider(),

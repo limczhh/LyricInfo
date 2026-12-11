@@ -68,6 +68,7 @@ LyricInfo 是一个基于 libxposed API 102 的 Xposed/LSPosed 模块。它将�
 | 网易云音乐 | `com.netease.cloudmusic` |
 | 荣耀定制版网易云 | `com.hihonor.cloudmusic` |
 | QQ 音乐 | `com.tencent.qqmusic` |
+| QQ 音乐简洁版（实验性，见下方适配说明） | `com.tencent.freemusic` |
 | 酷狗音乐 | `com.kugou.android` |
 | 小米音乐 | `com.miui.player` |
 | 汽水音乐 | `com.luna.music` |
