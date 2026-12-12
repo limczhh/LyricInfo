@@ -12,6 +12,7 @@ import com.lidesheng.lyricinfo.providers.lxmusic.LxMusicProvider
 import com.lidesheng.lyricinfo.providers.netease.NeteaseProvider
 import com.lidesheng.lyricinfo.providers.qishui.QishuiProvider
 import com.lidesheng.lyricinfo.providers.qqmusic.QQMusicProvider
+import com.lidesheng.lyricinfo.providers.qqmusiclite.QQMusicLiteProvider
 import com.lidesheng.lyricinfo.providers.saltplayer.SaltPlayerProvider
 import com.lidesheng.lyricinfo.providers.miuiplayer.MiuiPlayerProvider
 import com.lidesheng.lyricinfo.providers.kugou.KugouProvider
@@ -24,6 +25,7 @@ class HookEntry : XposedModule() {
         private val providers: List<LyricProvider> = listOf(
             NeteaseProvider(),
             QQMusicProvider(),
+            QQMusicLiteProvider(),
             QishuiProvider(),
             SaltPlayerProvider(),
             MiuiPlayerProvider(),
