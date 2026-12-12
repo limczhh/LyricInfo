@@ -22,6 +22,8 @@
 | 网易云音乐 | `com.netease.cloudmusic` | 逐字歌词、翻译 |
 | 荣耀定制版网易云 | `com.hihonor.cloudmusic` | 逐字歌词、翻译 |
 | QQ 音乐 | `com.tencent.qqmusic` | 逐字歌词、翻译 |
+| QQ 音乐简洁版 | `com.tencent.freemusic` | 逐字歌词、翻译、罗马音 |
+| 波点音乐 | `cn.wenyu.bodian` | 逐字歌词、翻译、罗马音 |
 | 酷狗音乐 | `com.kugou.android` | 逐字歌词、翻译 |
 | 小米音乐 | `com.miui.player` | 逐字歌词 |
 | 汽水音乐 | `com.luna.music` | 逐字歌词、翻译 |
